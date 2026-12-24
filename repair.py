@@ -54,6 +54,16 @@ def directory(d):
     return BASE / (hashlib.sha256(d.serial.encode()).hexdigest() + '-0')
 
 
+def lock_file(stream):
+    if os.name == 'nt':
+        import msvcrt
+        stream.seek(0)
+        msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+    else:
+        import fcntl
+        fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
 def save(d, kind, data):
     folder = directory(d)
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -65,11 +75,12 @@ def save(d, kind, data):
                                      data=payload), indent=2).encode())
         stream.flush()
         os.fsync(stream.fileno())
-    fd = os.open(folder, os.O_DIRECTORY)
-    try:
-        os.fsync(fd)
-    finally:
-        os.close(fd)
+    if os.name != 'nt':
+        fd = os.open(folder, os.O_DIRECTORY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
     if load(d, path) != payload:
         raise Error("Backup verification failed.")
     return path

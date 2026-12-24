@@ -79,3 +79,7 @@ The CLI tests prepend a simulated adb executable to the subprocess path and use 
 Option 1 with advanced details shows the configured apps and additional packages found in either whitelist for user 0. Have means a matching entry was found, including system, system-excidle or user entries in the Doze column. Missing means the installed app has no matching entry. Not Installed refers to user 0 only. Unknown means the corresponding list could not be read reliably. Unrecognized apps use their package ID. These entries describe list membership only.
 
 In option 2, type the number in the first column and press Enter to inspect a row. You can also enter an exact app name or package ID. When multiple profiles match, pick the row marked Main or Clone. Use + to check another installed app for this session. Press Enter at the app list to return to the main menu. Viewing details makes no changes.
+
+## Windows x64
+
+Double-click xiaomi-notify-windows.exe. This build uses Python 3.10+ with python.exe on PATH. Place the full Android platform-tools folder beside the executable or make adb.exe available on PATH. The default Android SDK location is also checked. The app catalog is embedded. To rebuild after editing apps.json, run python build_windows.py using Python with pip installed.

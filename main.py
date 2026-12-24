@@ -1,5 +1,5 @@
 import argparse
-import fcntl
+from pathlib import Path
 import json
 import os
 import sys
@@ -15,8 +15,8 @@ from ui import clear_screen, app_choice, profile, ask, confirm, progress, say, s
 
 
 def config():
-    with open('apps.json') as f:
-        cfg = json.load(f)
+    path = Path(__file__).with_name('apps.json')
+    cfg = json.loads(__loader__.get_data(str(path)))
     names = {package(p):str(label) for p,label in cfg['apps'].items()}
     return names, [package(p) for p in cfg['quick']]
 
@@ -175,7 +175,7 @@ def fix(d, mode, yes=False, dry=False, interactive=False, snapshot=None):
     folder = rep.directory(d)
     folder.mkdir(parents=True, exist_ok=True, mode=0o700)
     with (folder/'lock').open('a') as lock:
-        fcntl.flock(lock,fcntl.LOCK_EX | fcntl.LOCK_NB)
+        rep.lock_file(lock)
         before = rep.read(d)
         if mode=='backup':
             say('Backup saved  '+str(rep.backup(d,before)),32)
@@ -345,7 +345,7 @@ def failure(e):
 
 
 def main():
-    parser = argparse.ArgumentParser(prog='xiaomi-notify-ubuntu',description='Xiaomi Notification Manager | offline USB diagnostics and reversible user 0 repairs')
+    parser = argparse.ArgumentParser(prog='xiaomi-notify-windows.exe' if os.name == 'nt' else 'xiaomi-notify-ubuntu',description='Xiaomi Notification Manager | offline USB diagnostics and reversible user 0 repairs')
     group = parser.add_mutually_exclusive_group()
     for flag,helptext in [('status','Read device status'),('apps','Scan supported installed apps'),('fix','Apply saved or default selection'),
                           ('fix-all','Apply to supported installed apps'),('backup','Save current settings locally'),('restore','Undo latest operation or restore named snapshot')]:

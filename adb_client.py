@@ -1,3 +1,7 @@
+import os
+import shutil
+import sys
+from pathlib import Path
 import re
 import shlex
 import subprocess
@@ -13,12 +17,26 @@ def package(name):
     return name
 
 
+def adb_command():
+    if os.name != 'nt':
+        return 'adb'
+    root = Path(sys.argv[0]).resolve().parent
+    for folder in (root, root / 'platform-tools', Path(os.getenv('LOCALAPPDATA', '')) / 'Android/Sdk/platform-tools'):
+        candidate = folder / 'adb.exe'
+        if candidate.is_file():
+            return str(candidate)
+    executable = shutil.which('adb.exe')
+    if not executable:
+        raise Error('Install Android Platform Tools or place the platform-tools folder beside the EXE.')
+    return executable
+
+
 def run(*args):
     try:
-        result = subprocess.run(['adb', *args], capture_output=True, timeout=20,
+        result = subprocess.run([adb_command(), *args], capture_output=True, timeout=20,
                                 encoding='utf8', errors='replace')
     except OSError:
-        raise Error("Cannot start adb. Install Ubuntu's adb package.")
+        raise Error("Cannot start ADB. Check your Android Platform Tools installation.")
     except subprocess.TimeoutExpired:
         raise Error("ADB timed out. Check USB and authorization.")
     if result.returncode and (not args or args[0] == 'devices' or

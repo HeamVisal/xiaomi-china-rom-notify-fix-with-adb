@@ -1,0 +1,61 @@
+#!/bin/bash
+set -eu
+cd "$HOME"
+if [[ "$1" == devices ]]; then
+    echo 'List of devices attached'
+    echo "TEST ${STATE:-device} usb:1-2"
+    if [[ -f multiple ]]; then echo 'SECOND device usb:1-3'; fi
+    exit 0
+fi
+[[ "$1 $2 $3" == "-s TEST shell" ]]
+cmd=$4
+if [[ -f lost ]]; then echo 'device TEST not found' >&2; exit 1; fi
+case "$cmd" in
+getprop*)
+cat <<END
+[ro.product.model]: [2410DPN6CC]
+[ro.product.device]: [haotian]
+[ro.product.manufacturer]: [Xiaomi]
+[ro.mi.os.version.incremental]: [${BUILD:-OS4.0.5.0.XOBCNXM}]
+[ro.build.version.release]: [17]
+[ro.build.version.sdk]: [37]
+END
+;;
+'cat /proc/sys/kernel/random/boot_id') echo 12345678-1234-1234-1234-123456789abc;;
+'am get-current-user') echo 0;;
+'pm list users') echo 'UserInfo{0:Owner:13} UserInfo{999:Clone:13}';;
+'pm list packages -U --user 0') printf 'package:com.google.android.gms uid:10234\npackage:org.telegram.messenger uid:10555\npackage:com.example.extra uid:10666\n';;
+'pm list packages -U --user 999') echo 'package:org.telegram.messenger uid:99910555';;
+'settings --user 0 get system MILLET_NO_RESTRICT_APP') cat raw; echo;;
+'settings --user 0 put system MILLET_NO_RESTRICT_APP '*)
+echo "$cmd" >> writes
+if [[ -f fail ]]; then exit 0; fi
+value=${cmd#*APP }
+value=${value#\'}
+value=${value%\'}
+printf %s "$value" > raw;;
+'settings --user 0 delete system MILLET_NO_RESTRICT_APP') echo delete >> writes; printf null > raw;;
+'dumpsys greezer IM GMS '*)
+echo "$cmd" >> writes
+if [[ "$cmd" == *disable ]]; then echo false > limit; else echo true > limit; fi
+if [[ -f unplug ]]; then touch lost; fi;;
+'dumpsys greezer')
+echo "IM mGmsLimitEnabled : $(cat limit)"
+echo 'mGreezerEnabled=true'
+echo 'uid=10234 com.google.android.gms NO_RESTRICT_APP frozen=false'
+echo "uid=10555 org.telegram.messenger NO_RESTRICT_APP frozen=${FROZEN:-false} frozenTime=19m47s"
+echo 'uid=99910555 org.telegram.messenger frozen=false';;
+'dumpsys activity service '* ) echo "Connected: ${FCM:-true}";;
+'dumpsys package com.google.android.gms') echo ' versionName=12.3';;
+'settings get global low_power') echo 0;;
+'for p in '*)
+for p in ${cmd%%;*}; do
+if [[ "$p" == *.* ]]; then
+echo "=== $p"
+echo ' User 0: enabled=0'
+echo "android.permission.POST_NOTIFICATIONS: granted=${PERMISSION:-true}"
+echo 'BUCKET 10'
+fi
+done;;
+'cat /proc/uptime') echo '55.0 12.2';;
+esac

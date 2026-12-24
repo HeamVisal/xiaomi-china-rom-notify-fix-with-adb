@@ -23,9 +23,19 @@ Missing messages when your phone is locked? This tool checks notification settin
 3. Review the changes. Type **y** to apply them. The app saves a backup before changing settings.
 4. Wait for the summary, then unplug your phone.
 
+**What gets backed up?** Only the Xiaomi whitelist and Google Play services limiter setting. Your gallery, files and messages stay on the phone. The app saves the backup automatically on your computer and prints the folder path. Both versions save backups in the `backup/` folder beside the launcher. Automatic backups and saved app selections go in a subfolder for each phone.
+
 The repair turns off Xiaomi's limit on Google Play services and adds your chosen apps to Xiaomi's background whitelist. Protecting more apps can increase battery use.
 
 **After restarting your phone**, reconnect it and choose **3 → 1 · Quick Repair** to reuse your last selection.
+
+## Save or apply a named backup
+
+1. Choose **4 · Backup Settings → 1 · Generate Backup of Current Settings**. The app saves it automatically with the local date and time, such as `Backup 2026-12-24 18-30-45`. If that name already exists, enter a different name or press **Enter** to cancel.
+2. Choose **4 → 2 · Apply Backup**. Pick a number from the list of names and last updated dates. Press **Enter** without a number to cancel.
+3. Review the changes and type **y** to apply. This replaces the entire Xiaomi whitelist and restores the saved Google Play services limiter. The app saves the current settings first so you can undo the change under **3 → 4**.
+
+The app shows the exact folder on both screens. Named backups are `.xnb` files directly in the **backup** folder. To use one on another computer, copy the file into that computer's **backup** folder for the same phone and firmware. The app checks the file before applying it.
 
 ## Check results or undo a repair
 
@@ -38,4 +48,4 @@ Both versions use your operating system’s built-in tools. ADB is the only extr
 
 ### Building the Windows EXE from source
 
-On Ubuntu x86-64, run `./windows/build.sh` with GCC, GNU binutils and iconv installed. The EXE includes the PowerShell script and app list. Rebuild it after editing `apps.json`. Windows backups are stored in `%LOCALAPPDATA%\XiaomiNotify`.
+On Ubuntu x86-64, run `./windows/build.sh` with GCC, GNU binutils and iconv installed. The EXE includes the PowerShell script and app list. Rebuild it after editing `apps.json`.

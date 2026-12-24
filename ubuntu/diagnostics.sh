@@ -145,7 +145,9 @@ status() {
         field "${names[$p]}" "$(membership "$p") / ${runtime[0:$p]}"
     done
     list_records selection
-    if ((${#records[@]})); then
+    if ((${#records[@]})) && ! (load_record "${records[-1]}") 2>/dev/null; then
+        field 'Last repair' 'Saved app selection could not be verified. Check it before Quick Repair.'
+    elif ((${#records[@]})); then
         local last=Unknown
         local -a original_entries=("${entries[@]}")
         load_record "${records[-1]}"

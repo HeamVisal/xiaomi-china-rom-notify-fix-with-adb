@@ -67,14 +67,8 @@ load_record() {
         [[ $data =~ $legacy_re ]] || fail 'Invalid legacy backup.'
         checksum=${BASH_REMATCH[1]}
         data=${BASH_REMATCH[2]}
-        data=$(awk '{
-            sub(/^[[:space:]]*/, ""); sub(/[[:space:]]*$/, "")
-            if ($0=="{" || $0=="[") {printf "%s",$0; next}
-            if ($0 ~ /^([}\]])[,]?$/) {printf "%s",$0; if ($0 ~ /,$/) printf " "; next}
-            if ($0 ~ /: [\[{]$/) {printf "%s",$0; next}
-            printf "%s",$0; if ($0 ~ /,$/) printf " "
-        }' <<< "$data")
-        [[ $(sha "$data") == "$checksum" ]] || fail 'Invalid legacy backup checksum.'
+        data=$(awk -f ubuntu/legacy.awk <<< "$data") || fail "Unrecognized older settings record."
+        [[ $(sha "$data") == "$checksum" ]] || fail 'Cannot verify the older settings record. No settings were changed.'
         local serial_re='"serial": "([^"]+)"' build_re='"build": "([^"]+)"' boot_re='"boot": "([^"]+)"'
         [[ $data =~ $serial_re && ${BASH_REMATCH[1]} == "$serial" && $data =~ $build_re && ${BASH_REMATCH[1]} == "$build" && $data == *'"user": 0'* ]] || fail 'Backup belongs to another device.'
         [[ $data =~ $boot_re ]] || fail 'Invalid boot record.'
@@ -149,7 +143,7 @@ restore_plan() {
         ((index >= 0)) || fail 'Unknown backup filename.'
     elif ((interactive)); then
         for i in "${!records[@]}"; do printf '[%d] %s\n' "$((i+1))" "${records[i]##*/}"; done
-        ask 'Backup number [latest]'
+        ask "Settings backup number [latest]"
         if [[ -n $answer ]]; then
             [[ $answer =~ ^[0-9]{1,6}$ ]] && ((10#$answer > 0 && 10#$answer <= count)) || fail 'Invalid backup number.'
             index=$((10#$answer-1))
@@ -169,7 +163,7 @@ apply_changes() {
     if [[ $raw == "$target" && $limit == "$target_limit" ]]; then return 0; fi
     parse_list "$target" || fail 'Malformed target.'
     save_record backup "$action|$serial|$build|$boot|$raw|$limit|$target|$target_limit"
-    field Backup "$record_path"
+    field "Settings backup" "$record_path"
     for step in limit raw; do
         if [[ $step == limit ]]; then
             [[ $expected_limit != "$target_limit" ]] || continue
@@ -207,14 +201,22 @@ repair() {
     read_state strict
     local target=$raw target_limit=$limit
     local -a old=("${entries[@]}") wanted=() add=() already=() missing=()
+    say "Backup includes the Xiaomi whitelist and GMS limiter only. Photos and files are untouched."
+    field "Saved on this PC" "$folder"
+    if [[ $action == save-named || $action == apply-named ]]; then
+        field "Named backups" "$backup_dir"
+        if [[ $action == save-named ]]; then save_named; return 0; fi
+    fi
     if [[ $action == backup ]]; then
         save_record backup "snapshot|$serial|$build|$boot|$raw|$limit|$raw|$limit"
-        field 'Backup saved' "$record_path"
+        field "Settings backup saved" "$record_path"
         return 0
     fi
-    if ((dry)); then title 'Preview changes'; else title 'Notification repair'; fi
+    if ((dry)); then title "Preview changes"; elif [[ $action == apply-named ]]; then title "Apply backup"; else title "Notification repair"; fi
     say "$model  $serial  $build  User 0"
-    if [[ $action == restore ]]; then
+    if [[ $action == apply-named ]]; then
+        select_named || return 0
+    elif [[ $action == restore ]]; then
         restore_plan
     else
         inventory 0 || fail 'Cannot read installed apps.'
@@ -251,6 +253,7 @@ repair() {
     apply_changes "$action"
     read_state strict
     [[ $raw == "$target" && $limit == "$target_limit" ]] || fail 'Final verification failed.'
+    if [[ $action == apply-named ]]; then say "Backup applied and verified." 32; return 0; fi
     if [[ $action == restore ]]; then say 'Restore verified.' 32; return 0; fi
     collect_apps 0 "${chosen[@]}"
     for p in "${chosen[@]}"; do

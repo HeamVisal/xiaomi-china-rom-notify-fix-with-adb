@@ -107,7 +107,23 @@ connect() {
     esac
     local hash
     hash=$(printf %s "$serial" | sha256sum)
-    folder="${XIAOMI_STATE_DIR:-$HOME/.local/state/xiaomi-notify}/${hash%% *}-0"
+    backup_dir=${XIAOMI_STATE_DIR:-$PWD/backup}
+    folder="$backup_dir/${hash%% *}-0"
+    if [[ ! -v XIAOMI_STATE_DIR && ! -d $folder ]]; then
+        local previous="$HOME/.local/state/xiaomi-notify/${hash%% *}-0"
+        if [[ -d $previous ]]; then
+            mkdir -p -- "$folder" || return 1
+            local file
+            for file in "$previous"/*-backup.* "$previous"/*-selection.{state,json}; do
+                [[ -f $file && ! -L $file ]] || continue
+                cp -p --update=none -- "$file" "$folder/" || return 1
+            done
+            for file in "$previous"/backup/*.xnb; do
+                [[ -f $file && ! -L $file ]] || continue
+                cp -p --update=none -- "$file" "$backup_dir/" || return 1
+            done
+        fi
+    fi
 }
 compatible() {
     [[ $model == 2410DPN6CC && $code == haotian && $build == OS4.0.5.0.XOBCNXM && $android == 17 && $api == 37 ]]

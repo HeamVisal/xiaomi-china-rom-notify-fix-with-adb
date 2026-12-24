@@ -1,3 +1,4 @@
 # Local editor files
 *.swp
 *~
+/backup/

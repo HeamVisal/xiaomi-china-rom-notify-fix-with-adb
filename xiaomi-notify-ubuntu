@@ -6,16 +6,18 @@ export LC_ALL=C
 cd -- "$(dirname -- "$0")"
 source ubuntu/core.sh
 source ubuntu/repair.sh
+source ubuntu/backups.sh
 source ubuntu/diagnostics.sh
 
 help_text() {
     cat <<'HELP'
 Xiaomi Notification Manager
 Usage: ./xiaomi-notify-ubuntu [--status | --apps | --fix | --fix-all | --backup | --restore]
+  --backup          Save the Xiaomi whitelist and GMS limiter on this computer
   --advanced        Show diagnostic details
   --dry-run         Preview Quick Repair or a selected repair/restore
   --yes             Confirm a repair or restore
-  --snapshot FILE   Select a backup filename for --restore
+  --snapshot FILE   Select a settings backup filename for --restore
   --help            Show this guide
 HELP
 }
@@ -38,7 +40,8 @@ menu() {
         field Android "$android"
         field ROM "$region"
         field Connection 'USB Connected'
-        printf '\n[1] Check Device Status\n[2] Check Application Notifications\n[3] Fix Notifications\n\n[0] Exit\n'
+        say 'Before making changes, you can back up your current settings with 4 > 1.' 31
+        printf '\n[1] Check Device Status\n[2] Check Application Notifications\n[3] Fix Notifications\n[4] Backup Settings\n\n[0] Exit\n'
         ask Select
         choice=$answer
         case $choice in
@@ -54,6 +57,14 @@ menu() {
                     1) mode=fix ;; 2) mode=fix-all ;; 3) mode=manual ;;
                     4) mode=restore ;; 5) mode=fix; dry=1 ;; *) continue ;;
                 esac ;;
+            4)
+                clear_screen
+                title 'Backup Settings'
+                printf '[1] Generate Backup of Current Settings\n[2] Apply Backup\n[0] Back\n'
+                ask Select
+                case $answer in
+                    1) mode=save-named ;; 2) mode=apply-named ;; *) continue ;;
+                esac ;;
             *) continue ;;
         esac
         # Isolate errors and release the repair lock before returning to the menu.
@@ -61,7 +72,7 @@ menu() {
         ( set -e; run_mode "$mode" )
         local exit_status=$?
         set -e
-        if ((exit_status)); then say "Check status and your backup before retrying an interrupted repair." 33; fi
+        if ((exit_status)) && [[ $choice == 3 ]]; then say 'Check the error above before retrying.' 33; fi
         dry=0
         if [[ $choice == 2 ]]; then continue; fi
         read -r -p 'Press enter to back to menu ' || return 0

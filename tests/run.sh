@@ -219,5 +219,53 @@ END
 touch "$file.limit" "$file.raw"
 run --restore --yes
 [[ $(cat "$XIAOMI_TEST_DIR/raw") == com.old ]]
+sed -i 's/"checksum": "./"checksum": X/' "$folder"/*-selection.json
+run --status
+has 'Saved app selection could not be verified'
+has Overall
+reject --fix --yes
 done_test 'Legacy JSON selection and backup'
+cat > "$dir/date" <<'EOF'
+#!/bin/bash
+if [[ $1 == "+Backup "* ]]; then echo "Backup 2026-12-24 18-30-45"; else exec /usr/bin/date "$@"; fi
+EOF
+chmod +x "$dir/date"
+export PATH="$dir:$PATH"
+run <<< $'4\n1\n\n4\n1\nZ After reboot\n\n0'
+has 'Backup saved +Backup 2026-12-24 18-30-45'
+has 'Backup saved +Z After reboot'
+has "Backup already exists"
+paths=("$dir"/state/*.xnb)
+[[ ${#paths[@]} == 2 && ! -e $dir/writes ]]
+printf 'com.new' > "$dir/raw"
+echo false > "$dir/limit"
+run <<< $'4\n2\n1\nn\n\n0'
+has 'Last updated'
+has '[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}  Backup 2026-12-24 18-30-45'
+has 'Z After reboot'
+[[ ! -e $dir/writes ]]
+run <<< $'4\n2\n1\ny\n\n0'
+has 'Backup applied and verified'
+[[ $(cat "$dir/raw") == "$original" && $(cat "$dir/limit") == true ]]
+run --restore --yes
+[[ $(cat "$dir/raw") == com.new && $(cat "$dir/limit") == false ]]
+done_test 'Named backups, date list, confirmation, apply and undo'
+run <<< $'4\n1\n\n0'
+run <<< $'4\n1\n../not-allowed\n\n0'
+has "Start with a letter"
+paths=("$dir"/state/*.xnb)
+printf 'bad' >> "${paths[0]}"
+run <<< $'4\n2\n\n0'
+has 'Skipped unreadable'
+[[ ! -e $dir/writes ]]
+done_test 'Invalid names and damaged backups'
+run <<< $'4\n1\n\n0'
+paths=("$dir"/state/*.xnb)
+payload="XNB1|OTHER|OS4.0.5.0.XOBCNXM|0|Other phone|false|$tg"
+digest=$(printf %s "$payload" | sha256sum)
+printf '%s\n%s\n' "${digest%% *}" "$payload" > "${paths[0]}"
+run <<< $'4\n2\n\n0'
+has 'Skipped unreadable'
+[[ ! -e $dir/writes ]]
+done_test 'Reject a backup for a different phone'
 printf '%d checks passed.\n' "$count"

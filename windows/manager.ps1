@@ -271,6 +271,10 @@ function Save-Record($kind,$record) {
     $path = Join-Path $folder ([DateTime]::UtcNow.ToString('yyyyMMddTHHmmss.fffffffZ') + '-' + $kind + '.json')
     $payload = $record | ConvertTo-Json -Compress -Depth 5
     $text = @{data=$payload; checksum=(Hash $payload)} | ConvertTo-Json -Compress
+    Save-File $path $text
+    return $path
+}
+function Save-File($path,$text) {
     $stream = [IO.File]::Open($path,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
     try {
         $bytes = [Text.Encoding]::UTF8.GetBytes($text)
@@ -278,7 +282,6 @@ function Save-Record($kind,$record) {
         $stream.Flush($true)
     } finally { $stream.Dispose() }
     if ([IO.File]::ReadAllText($path) -cne $text) { throw 'Backup verification failed.' }
-    return $path
 }
 function Load-Record($path) {
     $file = [IO.File]::ReadAllText($path) | ConvertFrom-Json
@@ -286,6 +289,60 @@ function Load-Record($path) {
     $record = $file.data | ConvertFrom-Json
     if ($record.serial -cne $serial -or $record.build -cne $build -or $record.user -ne 0) { throw 'Backup belongs to another device or firmware.' }
     return $record
+}
+# Named backups use the same UTF-8 format as Ubuntu. Keep the exact whitelist spacing.
+function Read-Named($path) {
+    $text = [IO.File]::ReadAllText($path)
+    $pattern = '\A([a-fA-F0-9]{64})\n(XNB1\|([^|\r\n]+)\|([^|\r\n]+)\|0\|([A-Za-z0-9][A-Za-z0-9 _-]{0,47})\|(true|false)\|([^|\r\n]*))\n\z'
+    if ($text -cnotmatch $pattern) { throw 'Invalid backup format.' }
+    $checksum = $Matches[1]
+    $payload = $Matches[2]
+    $deviceId = $Matches[3]
+    $firmware = $Matches[4]
+    $label = $Matches[5]
+    $flag = $Matches[6]
+    $list = $Matches[7]
+    if ((Hash $payload) -ne $checksum) { throw 'Backup checksum mismatch.' }
+    if ($deviceId -cne $serial -or $firmware -cne $build) { throw 'Backup belongs to a different phone or firmware.' }
+    [void](Entries $list)
+    return [pscustomobject]@{name=$label; raw=$list; limit=$flag}
+}
+function Save-Named($directory) {
+    $label = 'Backup ' + [DateTime]::Now.ToString('yyyy-MM-dd HH-mm-ss')
+    $path = Join-Path $directory ($label + '.xnb')
+    while (Test-Path -LiteralPath $path) {
+        $label = (Read-Host 'Backup already exists. Enter a different name (Enter cancels)').TrimEnd()
+        if (!$label) { return }
+        if ($label -cnotmatch '^[A-Za-z0-9][A-Za-z0-9 _-]{0,47}$') { throw 'Start with a letter or number. Use up to 48 letters, numbers, spaces, hyphens or underscores.' }
+        $path = Join-Path $directory ($label + '.xnb')
+    }
+    Guard
+    $current = Read-State
+    if ($current.limit -eq 'Unknown') { throw 'GMS limiter state unknown.' }
+    $payload = 'XNB1|' + $serial + '|' + $build + '|0|' + $label + '|' + $current.limit + '|' + $current.raw
+    $text = (Hash $payload).ToLowerInvariant() + [char]10 + $payload + [char]10
+    Save-File $path $text
+    $saved = Read-Named $path
+    if ($saved.name -cne $label -or $saved.raw -cne $current.raw -or $saved.limit -cne $current.limit) { throw 'Backup verification failed.' }
+    Write-Host ('Backup saved ' + $label) -ForegroundColor Green
+    Write-Host $path
+}
+function Select-Named($directory) {
+    $choices = @()
+    foreach ($file in (Get-ChildItem -LiteralPath $directory -File -Filter '*.xnb' | Sort-Object Name)) {
+        if ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
+        try { $record = Read-Named $file.FullName } catch {
+            Write-Host ('Skipped unreadable or incompatible backup ' + $file.Name) -ForegroundColor Yellow
+            continue
+        }
+        $choices += $file.FullName
+        Write-Host ('[{0}] {1:yyyy-MM-dd HH:mm:ss}  {2}' -f $choices.Count,$file.LastWriteTime,$record.name)
+    }
+    if (!$choices.Count) { throw 'No compatible named backups. Use option 4 then 1 to create one.' }
+    $number = Read-Host 'Backup number (Enter cancels)'
+    if (!$number) { return }
+    if ($number -notmatch '^\d{1,6}$' -or [int]$number -lt 1 -or [int]$number -gt $choices.Count) { throw 'Invalid backup number.' }
+    return Read-Named $choices[[int]$number-1]
 }
 function Files($kind) {
     Get-ChildItem -LiteralPath $folder -Filter ('*-' + $kind + '.json') -File | Sort-Object Name -Descending
@@ -318,7 +375,7 @@ function Write-Changes($state,$target,$limit) {
     if ($state.raw -ceq $target -and $state.limit -eq $limit) { Write-Host 'Already configured.'; return }
     $record = @{serial=$serial; build=$build; user=0; boot=$boot; original=$state.raw; target=$target; oldLimit=$state.limit; newLimit=$limit}
     $path = Save-Record 'backup' $record
-    Write-Host ('Backup ' + $path)
+    Write-Host ("Settings backup " + $path)
     foreach ($field in @('limit','raw')) {
         $value = if ($field -eq 'limit') { $limit } else { $target }
         if ($state.$field -ceq $value) { continue }
@@ -345,14 +402,47 @@ function Write-Changes($state,$target,$limit) {
 }
 function Repair($mode) {
     Guard
-    $folder = Join-Path $env:LOCALAPPDATA ('XiaomiNotify\' + (Hash $serial) + '-0')
+    $directory = Join-Path $root 'backup'
+    $deviceFolder = (Hash $serial) + '-0'
+    $folder = Join-Path $directory $deviceFolder
+    $previous = Join-Path $env:LOCALAPPDATA ('XiaomiNotify\' + $deviceFolder)
+    if (!(Test-Path -LiteralPath $folder) -and (Test-Path -LiteralPath $previous)) {
+        [void][IO.Directory]::CreateDirectory($folder)
+        foreach ($file in (Get-ChildItem -LiteralPath $previous -File)) {
+            if ($file.Name -match '-(selection|backup)\.json(\.(raw|limit)(\.failed)?)?$') {
+                [IO.File]::Copy($file.FullName,(Join-Path $folder $file.Name),$false)
+            }
+        }
+        $oldNamed = Join-Path $previous 'backup'
+        if (Test-Path -LiteralPath $oldNamed) {
+            foreach ($file in (Get-ChildItem -LiteralPath $oldNamed -File -Filter '*.xnb')) {
+                $destination = Join-Path $directory $file.Name
+                if (![IO.File]::Exists($destination)) { [IO.File]::Copy($file.FullName,$destination,$false) }
+            }
+        }
+    }
+    Write-Host "Backup includes the Xiaomi whitelist and GMS limiter only. Photos and files are untouched."
+    Write-Host ("Saved on this PC " + $folder)
     [void][IO.Directory]::CreateDirectory($folder)
     $lock = [IO.File]::Open((Join-Path $folder 'lock'),[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
     try {
         $state = Read-State
         if ($state.limit -eq 'Unknown') { throw 'GMS limiter state unknown. Repair stopped.' }
         $limit = 'false'
-        if ($mode -eq '4') {
+        if ($mode -in @("save-named","apply-named")) {
+            [void][IO.Directory]::CreateDirectory($directory)
+            Write-Host ("Named backups " + $directory)
+            if ($mode -eq "save-named") { Save-Named $directory; return }
+            Write-Host "    Last updated (local)  Backup name"
+            $record = Select-Named $directory
+            if (!$record) { return }
+            $target = $record.raw
+            $limit = $record.limit
+            Write-Host ("Apply backup " + $record.name)
+            Write-Host ("Current whitelist  " + $state.raw)
+            Write-Host ("Saved whitelist    " + $target)
+            Write-Host "Applying this backup replaces the entire Xiaomi whitelist and restores the saved limiter setting." -ForegroundColor Yellow
+        } elseif ($mode -eq "4") {
             $backups = @(Files 'backup')
             if (!$backups.Count) { throw 'No backups for this phone.' }
             for ($i=0; $i -lt $backups.Count; $i++) { Write-Host (($i+1).ToString() + '  ' + $backups[$i].Name) }
@@ -394,6 +484,7 @@ function Repair($mode) {
         Write-Changes $state $target $limit
         $final = Read-State
         if ($final.raw -cne $target -or $final.limit -ne $limit) { throw 'Settings changed during verification.' }
+        if ($mode -eq "apply-named") { Write-Host "Backup applied and verified." -ForegroundColor Green; return }
         if ($mode -eq '4') { Write-Host 'Restore verified.' -ForegroundColor Green; return }
         $pending = @($chosen | Where-Object { (Runtime $final $installed[$_]) -ne 'Active' })
         if ($pending.Count) {
@@ -423,16 +514,28 @@ while ($true) {
     Write-Host ('Android     ' + $android)
     Write-Host ('ROM         ' + $region)
     Write-Host 'Connection  USB Connected'
+    Write-Host 'Before making changes, you can back up your current settings with 4 > 1.' -ForegroundColor Red
     Write-Host ''
     Write-Host '[1] Check Device Status'
     Write-Host '[2] Check Application Notifications'
     Write-Host '[3] Fix Notifications'
+    Write-Host "[4] Backup Settings"
     Write-Host '[0] Exit'
     $choice = Read-Host 'Select'
     if ($choice -eq '0') { break }
     try {
         if ($choice -eq '1') { Status }
         elseif ($choice -eq '2') { Apps; continue }
+        elseif ($choice -eq "4") {
+            Screen "Backup Settings"
+            Write-Host "[1] Generate Backup of Current Settings"
+            Write-Host "[2] Apply Backup"
+            Write-Host "[0] Back"
+            $mode = Read-Host "Select"
+            if ($mode -eq "1") { Repair "save-named" }
+            elseif ($mode -eq "2") { Repair "apply-named" }
+            else { continue }
+        }
         elseif ($choice -eq '3') {
             Screen 'Fix Notifications'
             Write-Host '[1] Quick Repair'

@@ -1,11 +1,3 @@
-__pycache__/
-*.pyc
-
-# Local development files and generated distribution
-.venv/
-.pytest_cache/
-.coverage
+# Local editor files
 *.swp
 *~
-/xiaomi-notification-manager.tar.gz
-/xiaomi-notify-windows.exe

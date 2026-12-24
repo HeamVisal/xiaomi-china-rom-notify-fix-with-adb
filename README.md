@@ -6,8 +6,8 @@ Missing messages when your phone is locked? This tool checks notification settin
 
 ## Start the app
 
-- **Ubuntu 24.04** — Open a terminal in the project folder and run `./xiaomi-notify-ubuntu`. If asked to install Python or ADB, type **y** and press **Enter**.
-- **Windows 64-bit** — Double-click `xiaomi-notify-windows.exe`. You'll need Python 3.10 or newer with **Add Python to PATH** enabled. Put the extracted Android `platform-tools` folder beside the EXE. If you only have the source files, run `python build_windows.py` once with pip installed to create the EXE.
+- **Ubuntu 24.04** — Open a terminal in the project folder and run `./xiaomi-notify-ubuntu`. If asked to install ADB, type **y** and press **Enter**.
+- **Windows 64-bit** — Double-click `xiaomi-notify-windows.exe`. Put the extracted Android `platform-tools` folder beside the EXE. The app uses Windows PowerShell, included with Windows 10 and 11. ADB is the only extra tool you need.
 
 ## Connect your phone
 
@@ -31,7 +31,11 @@ The repair turns off Xiaomi's limit on Google Play services and adds your chosen
 
 - **1 · Check Device Status** shows your phone's settings. Choose advanced details to see both whitelists.
 - **2 · Check Application Notifications** lets you type an app name or row number for details. Choose the real-message test to check delivery while your phone is locked.
-- **Manual review** lists apps whose settings you can check on your phone. **Runtime pending** means the app couldn't verify current background protection.
+- **Blocked** means you should check that app’s notification settings on your phone. **Runtime pending** means the app couldn't verify current background protection.
 - **3 → 4 · Restore Previous Configuration** lets you choose a backup and review the proposed changes before confirming.
 
-The manager works offline after setup. It needs no root access or extra phone app.
+Both versions use your operating system’s built-in tools. ADB is the only extra program required. The manager works offline after setup. It needs no root access or extra phone app.
+
+### Building the Windows EXE from source
+
+On Ubuntu x86-64, run `./windows/build.sh` with GCC, GNU binutils and iconv installed. The EXE includes the PowerShell script and app list. Rebuild it after editing `apps.json`. Windows backups are stored in `%LOCALAPPDATA%\XiaomiNotify`.

@@ -1,0 +1,9 @@
+api GetSystemDirectoryW
+api GetModuleFileNameW
+api CreateProcessW
+api WaitForSingleObject
+api ExitProcess
+api GetExitCodeProcess
+api WriteConsoleW
+api GetStdHandle
+api ReadConsoleW

@@ -1,6 +1,6 @@
 #!/bin/bash
 set -eu
-cd "$HOME"
+cd "${XIAOMI_TEST_DIR:-$HOME}"
 if [[ "$1" == devices ]]; then
     echo 'List of devices attached'
     echo "TEST ${STATE:-device} usb:1-2"
@@ -23,6 +23,7 @@ END
 ;;
 'cat /proc/sys/kernel/random/boot_id') echo 12345678-1234-1234-1234-123456789abc;;
 'am get-current-user') echo 0;;
+'cmd deviceidle whitelist') printf "%s\n" "${DOZE:-}";;
 'pm list users') echo 'UserInfo{0:Owner:13} UserInfo{999:Clone:13}';;
 'pm list packages -U --user 0') printf 'package:com.google.android.gms uid:10234\npackage:org.telegram.messenger uid:10555\npackage:com.example.extra uid:10666\n';;
 'pm list packages -U --user 999') echo 'package:org.telegram.messenger uid:99910555';;
@@ -46,7 +47,7 @@ echo 'uid=10234 com.google.android.gms NO_RESTRICT_APP frozen=false'
 echo "uid=10555 org.telegram.messenger NO_RESTRICT_APP frozen=${FROZEN:-false} frozenTime=19m47s"
 echo 'uid=99910555 org.telegram.messenger frozen=false';;
 'dumpsys activity service '* ) echo "Connected: ${FCM:-true}";;
-'dumpsys package com.google.android.gms') echo ' versionName=12.3';;
+'dumpsys package com.google.android.gms'*) echo ' versionName=12.3';;
 'settings get global low_power') echo 0;;
 'for p in '*)
 for p in ${cmd%%;*}; do

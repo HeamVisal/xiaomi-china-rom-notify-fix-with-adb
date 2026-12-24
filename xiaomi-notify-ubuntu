@@ -1,17 +1,111 @@
-#!/bin/sh
-set -e
-cd "$(dirname "$0")"
+#!/bin/bash
+set -eo pipefail
+shopt -s inherit_errexit nullglob
+umask 077
+export LC_ALL=C
+cd -- "$(dirname -- "$0")"
+source ubuntu/core.sh
+source ubuntu/repair.sh
+source ubuntu/diagnostics.sh
 
-missing=""
-command -v python3 >/dev/null || missing="python3"
-command -v adb >/dev/null || missing="$missing adb"
-if [ -n "$missing" ]; then
-    printf 'Install %s with Ubuntu apt? [y/N] ' "$missing"
-    read -r answer
-    case "$answer" in
-        y|Y|yes|YES) sudo apt-get install -y $missing ;;
-        *) exit 1 ;;
+help_text() {
+    cat <<'HELP'
+Xiaomi Notification Manager
+Usage: ./xiaomi-notify-ubuntu [--status | --apps | --fix | --fix-all | --backup | --restore]
+  --advanced        Show diagnostic details
+  --dry-run         Preview Quick Repair or a selected repair/restore
+  --yes             Confirm a repair or restore
+  --snapshot FILE   Select a backup filename for --restore
+  --help            Show this guide
+HELP
+}
+
+menu() {
+    local choice mode
+    while :; do
+        clear_screen
+        title 'Xiaomi Notification Manager'
+        if ! connect; then
+            echo '1. Settings > About phone > Tap OS version repeatedly.'
+            echo '2. Additional settings > Developer options > Enable USB debugging.'
+            echo '3. Connect one phone by USB, unlock it and tap Allow.'
+            ask 'Press Enter to rescan or type q to exit'
+            [[ $answer == [qQ0] ]] && return 0
+            continue
+        fi
+        field Device "$device"
+        field HyperOS "${version%%.X*}"
+        field Android "$android"
+        field ROM "$region"
+        field Connection 'USB Connected'
+        printf '\n[1] Check Device Status\n[2] Check Application Notifications\n[3] Fix Notifications\n\n[0] Exit\n'
+        ask Select
+        choice=$answer
+        case $choice in
+            0) return 0 ;;
+            1) mode=status ;;
+            2) mode=apps ;;
+            3)
+                clear_screen
+                title 'Fix notifications'
+                printf '[1] Quick Repair\n[2] Repair All Supported Installed Apps\n[3] Select Applications Manually\n[4] Restore Previous Configuration\n[5] Preview Changes\n[0] Back\n'
+                ask Select
+                case $answer in
+                    1) mode=fix ;; 2) mode=fix-all ;; 3) mode=manual ;;
+                    4) mode=restore ;; 5) mode=fix; dry=1 ;; *) continue ;;
+                esac ;;
+            *) continue ;;
+        esac
+        # Isolate errors and release the repair lock before returning to the menu.
+        set +e
+        ( set -e; run_mode "$mode" )
+        local exit_status=$?
+        set -e
+        if ((exit_status)); then say "Check status and your backup before retrying an interrupted repair." 33; fi
+        dry=0
+        if [[ $choice == 2 ]]; then continue; fi
+        read -r -p 'Press enter to back to menu ' || return 0
+    done
+}
+
+run_mode() {
+    clear_screen
+    case $1 in
+        status) status ;;
+        apps) apps ;;
+        *) repair "$1" ;;
     esac
+}
+
+mode= dry=0 yes=0 advanced=0 snapshot= interactive=0
+while (($#)); do
+    case $1 in
+        --help|-h) help_text; exit ;;
+        --status|--apps|--fix|--fix-all|--restore|--backup)
+            [[ -z $mode ]] || fail 'Choose one operation.'
+            mode=${1#--} ;;
+        --dry-run) dry=1 ;;
+        --yes) yes=1 ;;
+        --advanced) advanced=1 ;;
+        --snapshot) shift; snapshot=${1:?Backup filename required} ;;
+        *) fail "Unknown option $1. Use --help." ;;
+    esac
+    shift
+done
+[[ -z $snapshot || $mode == restore ]] || fail '--snapshot requires --restore.'
+[[ $mode != backup || $dry == 0 ]] || fail 'Choose backup or preview.'
+if ((dry)) && [[ -z $mode ]]; then mode=fix; fi
+if ! command -v adb >/dev/null; then
+    confirm 'Install ADB with Ubuntu apt?' || exit 1
+    sudo apt-get install -y adb
 fi
-python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3,10) else "Python 3.10+ required")'
-exec python3 -B main.py "$@"
+load_catalog
+trap 'exit 130' INT
+if [[ -z $mode ]]; then
+    ((yes == 0)) || fail '--yes requires an operation.'
+    interactive=1
+    menu
+else
+    connect || exit 1
+    run_mode "$mode"
+fi

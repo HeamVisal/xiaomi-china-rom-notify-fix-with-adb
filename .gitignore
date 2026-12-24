@@ -1,2 +1,10 @@
 __pycache__/
 *.pyc
+
+# Local development files and generated distribution
+.venv/
+.pytest_cache/
+.coverage
+*.swp
+*~
+/xiaomi-notification-manager.tar.gz

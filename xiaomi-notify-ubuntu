@@ -1,0 +1,17 @@
+#!/bin/sh
+set -e
+cd "$(dirname "$0")"
+
+missing=""
+command -v python3 >/dev/null || missing="python3"
+command -v adb >/dev/null || missing="$missing adb"
+if [ -n "$missing" ]; then
+    printf 'Install %s with Ubuntu apt? [y/N] ' "$missing"
+    read -r answer
+    case "$answer" in
+        y|Y|yes|YES) sudo apt-get install -y $missing ;;
+        *) exit 1 ;;
+    esac
+fi
+python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3,10) else "Python 3.10+ required")'
+exec python3 -B main.py "$@"

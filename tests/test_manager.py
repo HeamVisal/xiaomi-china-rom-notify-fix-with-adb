@@ -24,7 +24,7 @@ class TestManager(unittest.TestCase):
 
     def cli(self,*args,keys='',code=0,**env):
         env = dict(os.environ,HOME=str(self.home),PATH=str(Path('tests').resolve())+':'+os.environ['PATH'],COLUMNS=env.pop('COLUMNS','100'),**env)
-        r = subprocess.run(['./xiaomi-notify',*args],input=keys,text=True,capture_output=True,env=env,timeout=15)
+        r = subprocess.run(['./xiaomi-notify-ubuntu',*args],input=keys,text=True,capture_output=True,env=env,timeout=15)
         self.assertEqual(r.returncode,code,r.stdout+r.stderr)
         self.assertNotIn('Traceback',r.stderr)
         return r.stdout

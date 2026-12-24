@@ -11,7 +11,7 @@ from diagnostics import Scan, UNKNOWN, toggle
 from notification_apps import inspect
 import repair as rep
 from repair import GMS
-from ui import app_choice, profile, ask, confirm, progress, say, summary, table, title, whitelist_table
+from ui import clear_screen, app_choice, profile, ask, confirm, progress, say, summary, table, title, whitelist_table
 
 
 def config():
@@ -26,6 +26,7 @@ def status(d, interactive, advanced=False):
     scan = Scan(d)
     info, system, extra = scan.status()
     progress('')
+    clear_screen()
     title('Device status')
     table(info)
     title('Notification system')
@@ -135,6 +136,7 @@ def apps(d, interactive, advanced=False):
     selected = {u:[p for p in names if p in ps] for u,ps in scan.packages.items()}
     rows = inspect(scan,selected,lambda p:progress('Checking '+p))
     progress('')
+    clear_screen()
     summary(rows,names)
     if advanced:
         for r in rows.values():
@@ -144,6 +146,7 @@ def apps(d, interactive, advanced=False):
         if key is None:
             return
         if key == '+':
+            clear_screen()
             user = 0
             if len(scan.packages)>1:
                 for u in scan.packages:
@@ -157,11 +160,13 @@ def apps(d, interactive, advanced=False):
             rows.update(inspect(scan,{user:choose(scan.packages[user],names)}))
         else:
             user,p = key
+            clear_screen()
             title(f'{names.get(p,p)} - {profile(user)}')
             detail(rows[key])
             if confirm('Run a real-message test? Press Enter to return to the app list.'):
                 real_test(d,key)
                 return
+        clear_screen()
         summary(rows,names)
 
 
@@ -175,6 +180,7 @@ def fix(d, mode, yes=False, dry=False, interactive=False, snapshot=None):
         if mode=='backup':
             say('Backup saved  '+str(rep.backup(d,before)),32)
             return
+        clear_screen()
         title('Preview changes' if dry else 'Notification repair')
         say(f'{d.model}  {d.serial}  {d.build}  User 0')
         if mode=='restore':
@@ -275,18 +281,31 @@ def fix(d, mode, yes=False, dry=False, interactive=False, snapshot=None):
         say('Limiter disabled. Delivery unverified. Recheck after reboot or if notifications slow down.',33)
 
 
+def rom_name(build):
+    regions = {'CNXM': 'China', 'MIXM': 'Global', 'EUXM': 'EEA', 'INXM': 'India',
+               'IDXM': 'Indonesia', 'RUXM': 'Russia', 'TWXM': 'Taiwan', 'TRXM': 'Turkey'}
+    return regions.get(build[-4:].upper(), 'Unknown')
+
+
 def menu():
     while True:
         try:
+            clear_screen()
             title('Xiaomi Notification Manager')
             try:
                 d = connect()
                 table({'Device':'Xiaomi 15 Pro' if d.code=='haotian' else d.model,
                        'HyperOS':d.build.removeprefix('OS').split('.X')[0],
-                       'Android':d.android,'Connection':'USB Connected' if d.usb else 'ADB / USB unverified'})
+                       'Android': d.android, 'ROM': rom_name(d.build),
+                       'Connection':'USB Connected' if d.usb else 'ADB / USB unverified'})
             except Error as e:
                 say(e,33)
-                d = None
+                say('1. Settings > About phone > Tap OS version repeatedly to enable Developer options.')
+                say('2. Settings > Additional settings > Developer options > Enable USB debugging.')
+                say('3. Connect one phone by USB, unlock it and allow USB debugging.')
+                if input('Press Enter to rescan or type q to exit > ').strip().lower() in ('q','0'):
+                    return
+                continue
             for line in ['[1] Check Device Status','[2] Check Application Notifications','[3] Fix Notifications','','[0] Exit']:
                 say(line)
             choice = ask('Select')
@@ -294,13 +313,13 @@ def menu():
                 return
             if choice not in ('1','2','3'):
                 continue
-            d = d or connect()
             if choice=='1':
                 status(d,True)
             elif choice=='2':
                 apps(d,True)
                 continue
             else:
+                clear_screen()
                 title('Fix notifications')
                 for line in ['[1] Quick Repair - Google + selected messaging apps','[2] Repair All Supported Installed Apps',
                              '[3] Select Applications Manually','[4] Restore Previous Configuration','[5] Preview Changes','[0] Back']:
@@ -326,7 +345,7 @@ def failure(e):
 
 
 def main():
-    parser = argparse.ArgumentParser(prog='xiaomi-notify',description='Xiaomi Notification Manager | offline USB diagnostics and reversible user 0 repairs')
+    parser = argparse.ArgumentParser(prog='xiaomi-notify-ubuntu',description='Xiaomi Notification Manager | offline USB diagnostics and reversible user 0 repairs')
     group = parser.add_mutually_exclusive_group()
     for flag,helptext in [('status','Read device status'),('apps','Scan supported installed apps'),('fix','Apply saved or default selection'),
                           ('fix-all','Apply to supported installed apps'),('backup','Save current settings locally'),('restore','Undo latest operation or restore named snapshot')]:

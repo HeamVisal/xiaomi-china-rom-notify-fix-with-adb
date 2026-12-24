@@ -4,40 +4,39 @@ Offline USB tool for Ubuntu 24.04. Requires Python 3.10+ and Android Debug Bridg
 
 ## Start
 
-If needed, install Ubuntu packages with `sudo apt install python3 adb` or use locally cached packages for offline installation. All application operations are offline. Run as your normal Ubuntu user.
+Installing missing Ubuntu packages may require internet access or a local package cache. All application operations are offline. Run as your normal Ubuntu user.
 
 ```sh
 cd /home/super/Downloads/FixNotic15Pro
-./install.sh
-./xiaomi-notify
+./xiaomi-notify-ubuntu
 ```
 
-The install script checks dependencies and executable permissions. Android USB debugging must be enabled. Connect one phone with a data cable, unlock it and accept its USB authorization prompt. Disconnect other Android devices and emulators. Use `adb devices -l` to check authorization. No wireless debugging is needed. The standard local ADB server may remain available after exit. The manager needs no resident process.
+The launcher checks dependencies, offers to install missing packages with apt and starts the menu. If the phone is missing, follow the USB guide and press Enter to rescan. Android USB debugging must be enabled. Connect one phone with a data cable, unlock it and accept its USB authorization prompt. Disconnect other Android devices and emulators. Use `adb devices -l` to check authorization. No wireless debugging is needed. The standard local ADB server may remain available after exit. The manager needs no resident process.
 
 ## Commands
 
 | Command | Operation |
 | --- | --- |
-| `./xiaomi-notify --status` | Device and notification configuration |
-| `./xiaomi-notify --status --advanced` | Include detailed whitelists and power information |
-| `./xiaomi-notify --apps` | Installed app and profile summary |
-| `./xiaomi-notify --apps --advanced` | Detailed checks for each detected app |
-| `./xiaomi-notify --backup` | Save a standalone local snapshot |
-| `./xiaomi-notify --dry-run` | Preview Quick Repair |
-| `./xiaomi-notify --fix-all --dry-run` | Preview the installed catalog |
-| `./xiaomi-notify --fix` | Quick Repair with confirmation |
-| `./xiaomi-notify --fix-all` | Repair the installed catalog with confirmation |
-| `./xiaomi-notify --restore --dry-run` | Preview latest rollback |
-| `./xiaomi-notify --restore` | Restore using the latest backup |
-| `./xiaomi-notify --restore --snapshot FILENAME` | Select a backup by its filename |
-| `./xiaomi-notify --help` | All CLI options |
+| `./xiaomi-notify-ubuntu --status` | Device and notification configuration |
+| `./xiaomi-notify-ubuntu --status --advanced` | Include detailed whitelists and power information |
+| `./xiaomi-notify-ubuntu --apps` | Installed app and profile summary |
+| `./xiaomi-notify-ubuntu --apps --advanced` | Detailed checks for each detected app |
+| `./xiaomi-notify-ubuntu --backup` | Save a standalone local snapshot |
+| `./xiaomi-notify-ubuntu --dry-run` | Preview Quick Repair |
+| `./xiaomi-notify-ubuntu --fix-all --dry-run` | Preview the installed catalog |
+| `./xiaomi-notify-ubuntu --fix` | Quick Repair with confirmation |
+| `./xiaomi-notify-ubuntu --fix-all` | Repair the installed catalog with confirmation |
+| `./xiaomi-notify-ubuntu --restore --dry-run` | Preview latest rollback |
+| `./xiaomi-notify-ubuntu --restore` | Restore using the latest backup |
+| `./xiaomi-notify-ubuntu --restore --snapshot FILENAME` | Select a backup by its filename |
+| `./xiaomi-notify-ubuntu --help` | All CLI options |
 
 Use `--yes` to skip confirmation for an explicit repair or restore. Device writes require a single verified USB phone, model 2410DPN6CC, haotian, OS4.0.5.0.XOBCNXM, Android 17, SDK 37, readable boot ID and foreground user 0. Diagnostic scans can run on other builds. Unknown output, missing commands, restricted shell permissions or a different build can limit support. Do not bypass these checks.
 
 ## Daily use
 
-1. On first use, review `./xiaomi-notify --dry-run`. Option 3 then 3 lets you choose installed packages. Search by name or package substring, or press Enter to list all. Select numbers or exact installed IDs. Google Play services is always included.
-2. After reboot, connect USB and run `./xiaomi-notify --fix --yes`.
+1. On first use, review `./xiaomi-notify-ubuntu --dry-run`. Option 3 then 3 lets you choose installed packages. Search by name or package substring, or press Enter to list all. Select numbers or exact installed IDs. Google Play services is always included.
+2. After reboot, connect USB and run `./xiaomi-notify-ubuntu --fix --yes`.
 3. Check the read-back results and any pending items, then unplug. Repeat after another reboot or if status shows a change. Protecting many apps may increase battery use.
 
 Quick Repair starts with the installed messaging packages listed under `quick` in apps.json. Every verified repair, including Repair All, saves its installed selection as the new Quick Repair list for this device. Restore leaves that preference in place. Make a new manual selection to change it. To expand the catalog add an exact package ID and display name to the `apps` object. Jobplify candidates are identified by package substring for inspection only. Verify the ID before adding it. Jobify Cambodia is separate.

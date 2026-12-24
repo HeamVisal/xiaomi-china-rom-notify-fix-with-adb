@@ -21,6 +21,11 @@ def say(value='', color=0):
         print(f'\033[{color}m{line}\033[0m' if color and COLOR else line)
 
 
+def clear_screen():
+    if TTY and os.getenv('TERM') != 'dumb':
+        print('\033[2J\033[H', end='', flush=True)
+
+
 def title(label):
     border = '=' * min(width(),60)
     say(border,36)

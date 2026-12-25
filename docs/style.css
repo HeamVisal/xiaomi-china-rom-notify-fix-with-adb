@@ -37,9 +37,6 @@ p + p { margin-top: 12px; }
 b { color: var(--ink); font-weight: 600; }
 kbd, code { font: .88em ui-monospace, monospace; color: var(--ink); }
 kbd { background: var(--surface); border: 1px solid #d4deeb; border-radius: 5px; padding: 1px 6px; box-shadow: 0 1px #c7d3e2; }
-.download { display: inline-flex; gap: 10px; align-items: center; margin-top: 16px; border-radius: 9px; padding: 10px 20px; background: var(--blue); color: white; text-decoration: none; }
-.download:hover { background: #133c9e; color: white; }
-.download span { font-size: 1.3rem; line-height: 1; }
 .command { display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 8px; background: var(--surface); margin-top: 12px; }
 .command code { overflow-wrap: anywhere; }
 .command button { color: var(--blue); font-size: .9rem; font-weight: 600; cursor: pointer; }

@@ -22,10 +22,6 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: actions/configure-pages@v5
-      - name: Prepare downloads
-        run: |
-          cp xiaomi-notify-windows.exe docs/
-          git archive --format=zip --prefix=xiaomi-notify/ -o docs/xiaomi-notify-ubuntu.zip HEAD -- xiaomi-notify-ubuntu ubuntu apps.json LICENSE
       - uses: actions/upload-pages-artifact@v4
         with:
           path: docs

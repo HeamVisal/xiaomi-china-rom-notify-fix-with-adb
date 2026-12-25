@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Set up Xiaomi Notification Manager</title>
+  <meta name="description" content="Set up Xiaomi Notification Manager on Windows or Ubuntu, connect your HyperOS phone and check notification delivery.">
+  <link rel="stylesheet" href="style.css">
+  <script src="setup.js" defer></script>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#setup"><span aria-hidden="true">&gt;_</span>Xiaomi Notification Manager</a>
+    <nav aria-label="Main">
+      <a href="#setup">Setup</a><a href="#guide">User guide</a><a href="#about">About</a>
+      <a class="repo" href="https://github.com/HeamVisal/xiaomi-china-room-notify-fix-with-adb">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <section id="setup" aria-labelledby="setup-title">
+    <div class="intro">
+      <div>
+        <p class="eyebrow">HyperOS · China ROM</p>
+        <h1 id="setup-title">Set up your phone</h1>
+        <p>Get the app, connect your Xiaomi by USB and check its notification settings.</p>
+      </div>
+      <div class="platform" role="group" aria-label="Computer operating system">
+        <button type="button" data-os="windows" aria-pressed="true">Windows</button>
+        <button type="button" data-os="ubuntu" aria-pressed="false">Ubuntu</button>
+      </div>
+    </div>
+    <div class="layout">
+      <div class="checklist">
+        <div class="progress">
+          <div><strong id="progress-label" aria-live="polite">0 of 4 steps complete</strong><button id="reset" type="button">Reset</button></div>
+          <progress aria-labelledby="progress-label" value="0" max="4"></progress>
+        </div>
+        <ol>
+          <li>
+            <label><input type="checkbox" id="download">Download and open the app</label>
+            <div data-for="windows">
+              <p>On 64-bit Windows 10 or 11, double-click the downloaded EXE.</p>
+              <a class="download" download href="xiaomi-notify-windows.exe"><span aria-hidden="true">↓</span> Download for Windows</a>
+            </div>
+            <div data-for="ubuntu" hidden>
+              <p>Extract the ZIP. Open a terminal in the <b>xiaomi-notify</b> folder and run this command.</p>
+              <div class="command"><code>chmod +x xiaomi-notify-ubuntu &amp;&amp; ./xiaomi-notify-ubuntu</code><button type="button" id="copy">Copy</button></div>
+              <a class="download" download href="xiaomi-notify-ubuntu.zip"><span aria-hidden="true">↓</span> Download for Ubuntu</a>
+            </div>
+          </li>
+          <li>
+            <label><input type="checkbox" id="adb">Set up ADB</label>
+            <p>If the app asks for ADB, press <kbd>1</kbd> then <kbd>Enter</kbd>. It downloads and verifies Platform Tools 37.0.3. If ADB is already installed, move on.</p>
+            <details>
+              <summary>Setting up offline?</summary>
+              <p>Place the <a data-for="windows" href="https://dl.google.com/android/repository/platform-tools_r37.0.3-win.zip">Windows ZIP</a><a data-for="ubuntu" hidden href="https://dl.google.com/android/repository/platform-tools_r37.0.3-linux.zip">Linux ZIP</a> beside the launcher. Leave it zipped and select <kbd>1</kbd> in the app.</p>
+            </details>
+          </li>
+          <li>
+            <label><input type="checkbox" id="usb">Connect your phone</label>
+            <p>In <b>Settings → About phone</b>, tap <b>OS version</b> repeatedly. Open <b>Additional settings → Developer options</b> and enable <b>USB debugging</b>.</p>
+            <p>Connect one phone with a USB data cable. Unlock it, tap <b>Allow</b> and press <kbd>Enter</kbd> to rescan.</p>
+          </li>
+          <li>
+            <label><input type="checkbox" id="check">Check repair support</label>
+            <p>Choose <kbd>1</kbd> in the main menu. Look for <b>Supported (settings detected)</b> under <b>Repair support</b>. Then <a href="#guide">follow the repair guide</a>.</p>
+          </li>
+        </ol>
+      </div>
+      <aside>
+        <div class="terminal" aria-label="Example of the app's main menu">
+          <div class="terminal-bar"><span aria-hidden="true">▸</span> Xiaomi Notification Manager</div>
+          <div class="screen">
+            <div class="device"><span>Device</span> Xiaomi 15 Pro<br><span>HyperOS</span> 4.0.5.0<br><span>ROM</span> China<br><span>Connection</span> <em>USB Connected</em></div>
+            <p><b>[1]</b> Check Device Status<br><b>[2]</b> Check Application Notifications<br><b>[3]</b> Fix Notifications<br><b>[4]</b> Backup Settings<br><b>[0]</b> Exit</p>
+            <div class="prompt">Select &gt; <span aria-hidden="true"></span></div>
+          </div>
+        </div>
+        <div class="note">
+          <h2>Before your first repair</h2>
+          <p>Choose <kbd>4</kbd> → <kbd>1</kbd> to save your current whitelist and Google Play services limiter. The app stores it in the <code>backup/</code> folder beside the launcher.</p>
+          <a href="#backup">How to restore a backup ↓</a>
+        </div>
+      </aside>
+    </div>
+  </section>
+  <section id="guide">
+    <p class="eyebrow">User guide</p>
+    <h2>Fix and test notifications</h2>
+    <div class="guide-grid">
+      <article>
+        <h3>Choose your apps</h3>
+        <p>Open <b>Fix Notifications</b> with <kbd>3</kbd>, then choose <kbd>3</kbd> for manual selection. Press <kbd>Enter</kbd> to list apps. Enter their numbers separated by spaces.</p>
+        <p>Review the changes and type <kbd>y</kbd>. The app adds your selection and Google Play services to Xiaomi’s whitelist and disables the GMS limiter. Protecting more apps may increase battery use.</p>
+      </article>
+      <article>
+        <h3>Test a real message</h3>
+        <p>Choose <kbd>2</kbd> and select an app by number. Start the message test, unplug USB, lock your phone and have someone send a message. Reconnect and compare results.</p>
+        <p><b>Blocked</b> means you should check the app’s notification settings. <b>Runtime pending</b> means the app couldn’t verify background protection.</p>
+      </article>
+      <article id="backup">
+        <h3>Restore settings</h3>
+        <p>Choose <kbd>4</kbd> → <kbd>2</kbd> to apply a named backup. Select it by number, review the full whitelist replacement and confirm. To undo the latest repair, choose <kbd>3</kbd> → <kbd>4</kbd>.</p>
+      </article>
+      <article>
+        <h3>After a restart</h3>
+        <p>Reconnect your phone and choose <kbd>3</kbd> → <kbd>1</kbd> for Quick Repair. It reuses your last selection. Wait for verification before unplugging.</p>
+      </article>
+    </div>
+  </section>
+  <section id="about">
+    <p class="eyebrow">About the project</p>
+    <h2>Built for Xiaomi owners</h2>
+    <p>I’m Heam Visal. I built this open-source tool with help from Codex after missing messages on my Xiaomi 15 Pro. It runs locally on your computer using Android Debug Bridge (ADB).</p>
+    <p>The goal is to support Xiaomi phones running HyperOS China ROM. Repairs have worked on the Xiaomi 15 Pro and 15 Ultra. Other builds need Google Play services and access to the Xiaomi whitelist and Greezer GMS limiter. Repairs apply to the main profile. You can inspect cloned apps separately.</p>
+  </section>
+</main>
+<footer class="wrap"><span>Heam Visal · MIT License</span><a href="#setup">Back to setup ↑</a></footer>
+</body>
+</html>

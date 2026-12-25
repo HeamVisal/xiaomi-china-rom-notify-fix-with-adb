@@ -18,9 +18,9 @@ For other models, choose **1 · Check Device Status**. The repair requires Googl
 
 ### First launch without ADB
 
-Press **1** to extract ADB and scan for your phone. If the ZIP is missing, the app downloads it from Google and keeps it beside the launcher. Press **2** or **Enter** to rescan only, or **0** to quit.
+Press **1** to extract ADB and scan for your phone. The app downloads Platform Tools 37.0.3 from Google if needed, shows progress and speed, and keeps the ZIP beside the launcher. It verifies the SHA-256 checksum before extraction. Press **2** or **Enter** to rescan only, or **0** to quit.
 
-For offline setup, put the matching ZIP beside the launcher before starting. Keep its original filename. Choose the [Windows ZIP](https://dl.google.com/android/repository/platform-tools-latest-windows.zip) or the [Linux ZIP](https://dl.google.com/android/repository/platform-tools-latest-linux.zip) from [Google's Platform Tools downloads](https://developer.android.com/tools/releases/platform-tools).
+For offline setup, put the matching ZIP beside the launcher before starting. Keep its original filename. Choose the [Windows ZIP](https://dl.google.com/android/repository/platform-tools_r37.0.3-win.zip) or the [Linux ZIP](https://dl.google.com/android/repository/platform-tools_r37.0.3-linux.zip) from [Google's Platform Tools downloads](https://developer.android.com/tools/releases/platform-tools).
 
 The app uses the local `platform-tools/` folder. Git ignores the downloaded ZIP and extracted files. Ubuntu uses `unzip` for extraction and `curl` for downloads.
 

@@ -1,6 +1,10 @@
 $ErrorActionPreference = 'Stop'
 $Host.UI.RawUI.WindowTitle = 'Xiaomi Notification Manager'
 $root = [Environment]::CurrentDirectory
+$nameZip = 'platform-tools_r37.0.3-win.zip'
+$zipPath = Join-Path $root $nameZip
+$oldZip = Join-Path $root 'platform-tools-latest-windows.zip'
+$adbFiles = @('AdbWinApi.dll','AdbWinUsbApi.dll','adb.exe')
 $gms = 'com.google.android.gms'
 $key = 'MILLET_NO_RESTRICT_APP'
 $settings = 'settings --user 0'
@@ -16,27 +20,55 @@ function Screen($caption) {
 function Find-Adb {
     foreach ($dir in @($root, (Join-Path $root 'platform-tools'), (Join-Path $env:LOCALAPPDATA 'Android\Sdk\platform-tools'))) {
         $exe = Join-Path $dir 'adb.exe'
-        if (Test-Path -LiteralPath $exe -PathType Leaf) { return $exe }
+        if ([IO.File]::Exists($exe) -and [IO.File]::Exists((Join-Path $dir $adbFiles[0])) -and [IO.File]::Exists((Join-Path $dir $adbFiles[1]))) { return $exe }
     }
     $exe = Get-Command adb.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ($exe) { return $exe.Source }
+    if ($exe -and $exe.Source -ne (Join-Path $root 'platform-tools\adb.exe')) { return $exe.Source }
     return $null
 }
+function Download-Adb($path) {
+    $request = [Net.WebRequest]::Create('https://dl.google.com/android/repository/' + $nameZip)
+    $request.Timeout = 120000
+    $response = $request.GetResponse()
+    try {
+        $source = $response.GetResponseStream()
+        $file = [IO.File]::Create($path)
+        $buf = New-Object byte[] 65536
+        $clock = [Diagnostics.Stopwatch]::StartNew()
+        $total = 8188601
+        try {
+            while (($n = $source.Read($buf,0,$buf.Length)) -gt 0) {
+                $file.Write($buf,0,$n)
+                $percent = [math]::Min(100,[math]::Floor(100*$file.Length/$total))
+                $speed = $file.Length / 1KB / [math]::Max(0.001,$clock.Elapsed.TotalSeconds)
+                Write-Progress 'Downloading Platform Tools 37.0.3' ('{0}%  {1:N0} KB/s' -f $percent,$speed) -PercentComplete $percent
+            }
+        } finally { $file.Dispose() }
+    } finally {
+        $response.Dispose()
+        Write-Progress 'Downloading Platform Tools 37.0.3' -Completed
+    }
+}
 function Setup-Adb {
-    $name = 'platform-tools-latest-windows.zip'
-    $archive = Join-Path $root $name
+    $archive = $zipPath
+    if (![IO.File]::Exists($archive) -and [IO.File]::Exists($oldZip)) { $archive = $oldZip }
     $stage = Join-Path $root ('.adb-setup.' + [guid]::NewGuid())
     [void][IO.Directory]::CreateDirectory($stage)
     try {
         if (![IO.File]::Exists($archive)) {
-            Write-Host 'Downloading Android Platform Tools from Google...'
-            $download = Join-Path $stage $name
-            Invoke-WebRequest -UseBasicParsing -Uri ('https://dl.google.com/android/repository/' + $name) -OutFile $download -TimeoutSec 120
-            [IO.File]::Move($download,$archive)
+            $archive = Join-Path $stage $nameZip
+            Download-Adb $archive
+        }
+        if ((Get-FileHash -LiteralPath $archive).Hash -ne '89d108360a3bf2924d3bea837239edaccc22fd6ff5befd3787c4348a9fe4f09d') {
+            throw ('ZIP checksum mismatch. Use ' + $nameZip)
+        }
+        if ($archive -ne $oldZip -and $archive -ne $zipPath) {
+            [IO.File]::Move($archive,$zipPath)
+            $archive = $zipPath
         }
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         $zip = [IO.Compression.ZipFile]::OpenRead($archive)
-        $files = @('AdbWinApi.dll','AdbWinUsbApi.dll','adb.exe')
+        $files = $adbFiles
         try {
             foreach ($file in $files) {
                 $entry = $zip.GetEntry('platform-tools/' + $file)
@@ -545,12 +577,11 @@ while ($true) {
     try { Connect } catch {
         Write-Host $_.Exception.Message -ForegroundColor Yellow
         if (!$adbPath) {
-            $name = 'platform-tools-latest-windows.zip'
-            if (Test-Path -LiteralPath (Join-Path $root $name)) {
-                Write-Host ('[1] Extract ' + $name + ' and scan')
+            if ([IO.File]::Exists($zipPath) -or [IO.File]::Exists($oldZip)) {
+                Write-Host '[1] Extract Platform Tools 37.0.3 and scan'
             } else {
-                Write-Host '[1] Download Android Platform Tools from Google, extract ADB and scan'
-                Write-Host ('For offline setup, place ' + $name + ' beside this EXE.')
+                Write-Host '[1] Download Platform Tools 37.0.3, extract ADB and scan'
+                Write-Host ('For offline setup, place ' + $nameZip + ' beside this EXE.')
             }
             Write-Host '[2] Rescan (Enter)'
             Write-Host '[0] Exit'

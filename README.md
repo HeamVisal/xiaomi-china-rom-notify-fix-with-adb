@@ -33,6 +33,8 @@ The app uses the local `platform-tools/` folder. Git ignores the downloaded ZIP 
 3. Connect one phone with a USB data cable. Unlock it and tap **Allow** when asked.
 4. If the app is waiting for your phone, press **Enter** to scan again.
 
+If Android denies permission during repair, go back to **Developer options**. Turn on **USB debugging (Security settings)** if available, then retry.
+
 ## Fix notifications
 
 1. Choose **3 · Fix Notifications**, then **3 · Select Applications Manually**.

@@ -27,7 +27,7 @@ read_state() {
     } END {if (length(flags)==1) for (v in flags) print v; else print "Unknown"}' <<< "$dump")
     if [[ ${1:-} == strict ]]; then
         ((stored_ok)) || fail 'Malformed whitelist. Repair stopped.'
-        [[ $limit != Unknown ]] || fail 'Unknown GMS limiter state. Repair stopped.'
+        [[ $limit != Unknown ]] || fail 'This firmware did not report a clear Greezer GMS limiter state. Repair stopped.'
     fi
 }
 membership() {
@@ -214,6 +214,9 @@ repair() {
     fi
     if ((dry)); then title "Preview changes"; elif [[ $action == apply-named ]]; then title "Apply backup"; else title "Notification repair"; fi
     say "$model  $serial  $build  User 0"
+    if [[ $build != OS4.0.5.0.XOBCNXM || $code != haotian ]]; then
+        say 'This build may handle background protection differently. Check runtime status after repair.' 33
+    fi
     if [[ $action == apply-named ]]; then
         select_named || return 0
     elif [[ $action == restore ]]; then

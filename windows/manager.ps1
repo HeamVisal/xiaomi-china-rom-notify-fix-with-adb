@@ -74,6 +74,7 @@ function Connect {
     $script:serial = Device
     $script:properties = Phone 'getprop'
     $script:model = Property 'ro.product.model'
+    $script:manufacturer = Property 'ro.product.manufacturer'
     $script:code = Property 'ro.product.device'
     $script:build = Property 'ro.mi.os.version.incremental'
     if (!$build) { $script:build = Property 'ro.build.version.incremental' }
@@ -81,10 +82,13 @@ function Connect {
     $script:api = Property 'ro.build.version.sdk'
     $script:boot = Optional 'cat /proc/sys/kernel/random/boot_id'
 }
+function Compatible {
+    return ($manufacturer -eq 'Xiaomi' -and $model -and $code -and
+        $build -cmatch '^OS[0-9]+(\.[0-9]+){2,4}(\.[A-Z0-9]+)?$' -and
+        $android -match '^[0-9]+(\.[0-9]+)*$' -and $api -match '^[0-9]+$')
+}
 function Guard {
-    if ($model -cne '2410DPN6CC' -or $code -cne 'haotian' -or $build -cne 'OS4.0.5.0.XOBCNXM' -or $android -ne '17' -or $api -ne '37') {
-        throw 'Repair requires Xiaomi 15 Pro China ROM OS4.0.5.0.XOBCNXM, Android 17.'
-    }
+    if (!(Compatible)) { throw 'Repair requires a Xiaomi phone with a recognized HyperOS build.' }
     if ((Device) -cne $serial -or $boot -notmatch '^[0-9a-f-]{36}$' -or (Phone 'cat /proc/sys/kernel/random/boot_id') -cne $boot -or (Phone 'am get-current-user') -ne '0') {
         throw 'Check USB, boot identity and main profile before continuing.'
     }
@@ -142,6 +146,9 @@ function Status {
     Write-Host ('Profiles      ' + (([regex]::Matches((Optional 'pm list users'),'UserInfo\{\d+') | ForEach-Object { $_.Value.Substring(9) }) -join ', '))
     Write-Host ('Battery saver ' + (Optional 'settings get global low_power'))
     Write-Host ('GMS limiter   ' + $state.limit)
+    if ((Compatible) -and $state.limit -ne 'Unknown' -and $installed.ContainsKey($gms)) {
+        Write-Host 'Repair support  Supported (settings detected)'
+    } else { Write-Host 'Repair support  Unsupported or settings unavailable' }
     if ($installed.ContainsKey($gms)) {
         Write-Host ('Google stored ' + ($state.items -ccontains $gms))
         Write-Host ('Runtime       ' + (Runtime $state $installed[$gms]))
@@ -427,7 +434,10 @@ function Repair($mode) {
     $lock = [IO.File]::Open((Join-Path $folder 'lock'),[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
     try {
         $state = Read-State
-        if ($state.limit -eq 'Unknown') { throw 'GMS limiter state unknown. Repair stopped.' }
+        if ($state.limit -eq 'Unknown') { throw 'This firmware did not report a clear Greezer GMS limiter state. Repair stopped.' }
+        if ($build -ne 'OS4.0.5.0.XOBCNXM' -or $code -ne 'haotian') {
+            Write-Host 'This build may handle background protection differently. Check runtime status after repair.' -ForegroundColor Yellow
+        }
         $limit = 'false'
         if ($mode -in @("save-named","apply-named")) {
             [void][IO.Directory]::CreateDirectory($directory)

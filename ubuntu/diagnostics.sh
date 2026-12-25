@@ -119,7 +119,11 @@ status() {
     field Network "$(match "network\{$netid\}.*Transports: *([A-Z_|]+)" "$network")"
     field Users "${profiles[*]}"
     field ADB Authorized
-    if compatible; then field 'Repair support' Supported; else field 'Repair support' Unsupported; fi
+    if compatible && ((stored_ok)) && [[ $limit != Unknown && -n ${installed[0:$gms]} ]]; then
+        field 'Repair support' 'Supported (settings detected)'
+    else
+        field 'Repair support' 'Unsupported or settings unavailable'
+    fi
     title 'Notification system'
     item=0:$gms
     runtime_info "$item"

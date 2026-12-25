@@ -13,12 +13,12 @@ if [[ -f lost ]]; then echo 'device TEST not found' >&2; exit 1; fi
 case "$cmd" in
 getprop*)
 cat <<END
-[ro.product.model]: [2410DPN6CC]
-[ro.product.device]: [haotian]
-[ro.product.manufacturer]: [Xiaomi]
+[ro.product.model]: [${MODEL:-2410DPN6CC}]
+[ro.product.device]: [${DEVICE_CODE:-haotian}]
+[ro.product.manufacturer]: [${MAKER:-Xiaomi}]
 [ro.mi.os.version.incremental]: [${BUILD:-OS4.0.5.0.XOBCNXM}]
-[ro.build.version.release]: [17]
-[ro.build.version.sdk]: [37]
+[ro.build.version.release]: [${ANDROID_VERSION:-17}]
+[ro.build.version.sdk]: [${SDK:-37}]
 END
 ;;
 'cat /proc/sys/kernel/random/boot_id') echo 12345678-1234-1234-1234-123456789abc;;
@@ -41,7 +41,7 @@ echo "$cmd" >> writes
 if [[ "$cmd" == *disable ]]; then echo false > limit; else echo true > limit; fi
 if [[ -f unplug ]]; then touch lost; fi;;
 'dumpsys greezer')
-echo "IM mGmsLimitEnabled : $(cat limit)"
+if [[ ${NO_LIMITER:-0} == 0 ]]; then echo "IM mGmsLimitEnabled : $(cat limit)"; fi
 echo 'mGreezerEnabled=true'
 echo 'uid=10234 com.google.android.gms NO_RESTRICT_APP frozen=false'
 echo "uid=10555 org.telegram.messenger NO_RESTRICT_APP frozen=${FROZEN:-false} frozenTime=19m47s"

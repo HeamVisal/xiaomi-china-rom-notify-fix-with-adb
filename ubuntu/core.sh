@@ -91,6 +91,7 @@ connect() {
     serial=$detected
     properties=$(phone "getprop | sed -nE '/^\[ro\.(product\.(manufacturer|model|device)|miui\.region|mi\.os\.version\.incremental|build\.version\.(incremental|release|sdk))\]/p'") || return 1
     model=$(prop ro.product.model)
+    manufacturer=$(prop ro.product.manufacturer)
     code=$(prop ro.product.device)
     build=$(prop ro.mi.os.version.incremental)
     [[ -n $build ]] || build=$(prop ro.build.version.incremental)
@@ -126,10 +127,12 @@ connect() {
     fi
 }
 compatible() {
-    [[ $model == 2410DPN6CC && $code == haotian && $build == OS4.0.5.0.XOBCNXM && $android == 17 && $api == 37 ]]
+    [[ ${manufacturer,,} == xiaomi && -n $model && -n $code &&
+       $build =~ ^OS[0-9]+(\.[0-9]+){2,4}(\.[A-Z0-9]+)?$ &&
+       $android =~ ^[0-9]+(\.[0-9]+)*$ && $api =~ ^[0-9]+$ ]]
 }
 guard() {
-    compatible || fail 'Repair requires Xiaomi 15 Pro China ROM OS4.0.5.0.XOBCNXM, Android 17.'
+    compatible || fail 'Repair requires a Xiaomi phone with a recognized HyperOS build.'
     transport && [[ $detected == "$serial" ]] || fail 'USB selection changed.'
     [[ $boot =~ ^[a-f0-9-]{36}$ && $(phone 'cat /proc/sys/kernel/random/boot_id') == "$boot" ]] || fail 'Boot identity unavailable or changed.'
     [[ $(phone 'am get-current-user') == 0 ]] || fail 'Switch to primary user 0.'

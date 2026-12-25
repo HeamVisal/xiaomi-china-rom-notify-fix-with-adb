@@ -84,12 +84,27 @@ run --restore --yes
 [[ $(cat "$dir/raw") == "$tg" && $(cat "$dir/limit") == true ]]
 done_test 'USB interruption and restore'
 BUILD=other reject --fix --yes
+MAKER=Other reject --fix --yes
+NO_LIMITER=1 reject --fix --yes
+has 'Greezer GMS limiter state'
 STATE=unauthorized reject --fix --yes
 STATE=offline reject --fix --yes
 touch "$dir/multiple"
 reject --fix --yes
 [[ ! -e $dir/writes ]]
 done_test 'Device safety checks'
+ultra() {
+    MODEL=25010PN30C DEVICE_CODE=xuanyuan BUILD=OS2.0.1.0.VOACNXM ANDROID_VERSION=15 SDK=35 "$@"
+}
+ultra run --status
+has 'Repair support +Supported'
+ultra run --dry-run
+[[ ! -e $dir/writes ]]
+ultra run --fix --yes
+[[ $(cat "$dir/raw") == "$original, $gms, $tg" && $(cat "$dir/limit") == false ]]
+ultra run --restore --yes
+[[ $(cat "$dir/raw") == "$original" && $(cat "$dir/limit") == true ]]
+done_test 'Simulated Xiaomi 15 Ultra repair and restore'
 for raw in 'a,,b' 'a b' 'a|b' '"' 'com.bad;rm' 'a.b,'; do
     printf %s "$raw" > "$dir/raw"
     reject --fix --yes

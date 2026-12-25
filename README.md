@@ -2,7 +2,9 @@
 
 Missing messages when your phone is locked? This tool checks notification settings and helps keep Google Play services and selected apps running in the background.
 
-**Repair support** is limited to the Xiaomi 15 Pro (2410DPN6CC) with China ROM, HyperOS OS4.0.5.0.XOBCNXM and Android 17. Repairs apply to your main profile. You can also check cloned apps.
+**Repair support** includes Xiaomi phones running HyperOS, such as the Xiaomi 15 Pro and 15 Ultra, when Google Play services is installed and the phone exposes a readable Greezer GMS limiter and Xiaomi whitelist. Choose **1 · Check Device Status** to check support. Repairs apply to your main profile. You can also check cloned apps.
+
+The original repair was tested on the Xiaomi 15 Pro (2410DPN6CC), China ROM OS4.0.5.0.XOBCNXM, Android 17. The 15 Ultra was tested with simulated ADB responses. Other builds may handle background protection differently.
 
 ## Start the app
 

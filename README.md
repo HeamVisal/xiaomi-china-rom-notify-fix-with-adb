@@ -13,7 +13,7 @@ For other models, choose **1 · Check Device Status**. The repair requires Googl
 
 ## Start the app
 
-[Open the setup guide](https://heamvisal.github.io/xiaomi-china-rom-notify-fix-with-adb/) for downloads and a step-by-step checklist.
+[Open the setup guide](https://heamvisal.github.io/xiaomi-china-rom-notify-fix-with-adb/) for downloads and a short menu guide.
 
 - **Ubuntu 24.04** — Open a terminal in the project folder and run `./xiaomi-notify-ubuntu`. If ADB is missing, choose **1** to set it up.
 - **Windows 64-bit** — Double-click `xiaomi-notify-windows.exe`. If ADB is missing, choose **1** to set it up. The app uses Windows PowerShell, included with Windows 10 and 11. ADB is the only extra tool you need.

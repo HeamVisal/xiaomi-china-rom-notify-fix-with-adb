@@ -29,11 +29,9 @@ The app uses the local `platform-tools/` folder. Git ignores the downloaded ZIP 
 ## Connect your phone
 
 1. Open **Settings → About phone** and tap **OS version** repeatedly until Developer options are enabled.
-2. Go to **Settings → Additional settings → Developer options** and turn on **USB debugging**.
+2. Go to **Settings → Additional settings → Developer options** and turn on **USB debugging** and **USB debugging (Security settings)** if available.
 3. Connect one phone with a USB data cable. Unlock it and tap **Allow** when asked.
 4. If the app is waiting for your phone, press **Enter** to scan again.
-
-If Android denies permission during repair, go back to **Developer options**. Turn on **USB debugging (Security settings)** if available, then retry.
 
 ## Fix notifications
 

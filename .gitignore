@@ -2,3 +2,6 @@
 *.swp
 *~
 /backup/
+/platform-tools-latest-*.zip
+/platform-tools/
+/.adb-setup.*/

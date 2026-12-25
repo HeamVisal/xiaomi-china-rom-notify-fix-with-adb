@@ -65,7 +65,7 @@ load_catalog() {
     names[com.paypal.android.p2pmobile]=PayPal
     names[com.google.android.gsf]='Google Services Framework'
 }
-adb_run() { timeout 20 adb "$@" 2>/dev/null; }
+adb_run() { timeout 20 "$adb_path" "$@" 2>/dev/null; }
 phone() { adb_run -s "$serial" shell "$1"; }
 optional() { phone "$1" || :; }
 transport() {

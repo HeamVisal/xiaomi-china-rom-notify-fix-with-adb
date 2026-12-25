@@ -2,14 +2,27 @@
 
 Missing messages when your phone is locked? This tool checks notification settings and helps keep Google Play services and selected apps running in the background.
 
-**Repair support** includes Xiaomi phones running HyperOS, such as the Xiaomi 15 Pro and 15 Ultra, when Google Play services is installed and the phone exposes a readable Greezer GMS limiter and Xiaomi whitelist. Choose **1 · Check Device Status** to check support. Repairs apply to your main profile. You can also check cloned apps.
+## Supported phones
 
-The original repair was tested on the Xiaomi 15 Pro (2410DPN6CC), China ROM OS4.0.5.0.XOBCNXM, Android 17. The 15 Ultra was tested with simulated ADB responses. Other builds may handle background protection differently.
+We aim to support **all Xiaomi phones running HyperOS China ROM**. The full repair workflow has been reported working on the **Xiaomi 15 Pro** and **Xiaomi 15 Ultra**.
+
+- **Xiaomi 15 Pro** — Tested on model 2410DPN6CC with HyperOS OS4.0.5.0.XOBCNXM and Android 17.
+- **Xiaomi 15 Ultra** — The user reported a successful repair. Automated tests also cover repair and restore with simulated ADB responses.
+
+For other models, choose **1 · Check Device Status**. The repair requires Google Play services and access to Xiaomi’s background whitelist and Greezer GMS limiter. Availability varies by firmware. Repairs apply to your main profile. You can also check cloned apps.
 
 ## Start the app
 
-- **Ubuntu 24.04** — Open a terminal in the project folder and run `./xiaomi-notify-ubuntu`. If asked to install ADB, type **y** and press **Enter**.
-- **Windows 64-bit** — Double-click `xiaomi-notify-windows.exe`. Put the extracted Android `platform-tools` folder beside the EXE. The app uses Windows PowerShell, included with Windows 10 and 11. ADB is the only extra tool you need.
+- **Ubuntu 24.04** — Open a terminal in the project folder and run `./xiaomi-notify-ubuntu`. If ADB is missing, choose **1** to set it up.
+- **Windows 64-bit** — Double-click `xiaomi-notify-windows.exe`. If ADB is missing, choose **1** to set it up. The app uses Windows PowerShell, included with Windows 10 and 11. ADB is the only extra tool you need.
+
+### First launch without ADB
+
+Press **1** to extract ADB and scan for your phone. If the ZIP is missing, the app downloads it from Google and keeps it beside the launcher. Press **2** or **Enter** to rescan only, or **0** to quit.
+
+For offline setup, put the matching ZIP beside the launcher before starting. Keep its original filename. Choose the [Windows ZIP](https://dl.google.com/android/repository/platform-tools-latest-windows.zip) or the [Linux ZIP](https://dl.google.com/android/repository/platform-tools-latest-linux.zip) from [Google's Platform Tools downloads](https://developer.android.com/tools/releases/platform-tools).
+
+The app uses the local `platform-tools/` folder. Git ignores the downloaded ZIP and extracted files. Ubuntu uses `unzip` for extraction and `curl` for downloads.
 
 ## Connect your phone
 

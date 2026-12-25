@@ -20,7 +20,38 @@ function Find-Adb {
     }
     $exe = Get-Command adb.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($exe) { return $exe.Source }
-    throw 'ADB missing. Extract Android Platform Tools beside this EXE, or add adb.exe to PATH.'
+    return $null
+}
+function Setup-Adb {
+    $name = 'platform-tools-latest-windows.zip'
+    $archive = Join-Path $root $name
+    $stage = Join-Path $root ('.adb-setup.' + [guid]::NewGuid())
+    [void][IO.Directory]::CreateDirectory($stage)
+    try {
+        if (![IO.File]::Exists($archive)) {
+            Write-Host 'Downloading Android Platform Tools from Google...'
+            $download = Join-Path $stage $name
+            Invoke-WebRequest -UseBasicParsing -Uri ('https://dl.google.com/android/repository/' + $name) -OutFile $download -TimeoutSec 120
+            [IO.File]::Move($download,$archive)
+        }
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        $zip = [IO.Compression.ZipFile]::OpenRead($archive)
+        $files = @('AdbWinApi.dll','AdbWinUsbApi.dll','adb.exe')
+        try {
+            foreach ($file in $files) {
+                $entry = $zip.GetEntry('platform-tools/' + $file)
+                if (!$entry -or !$entry.Length) { throw ('Invalid Windows ZIP. Missing ' + $file) }
+                [IO.Compression.ZipFileExtensions]::ExtractToFile($entry,(Join-Path $stage $file))
+            }
+        } finally { $zip.Dispose() }
+        $destination = Join-Path $root 'platform-tools'
+        [void][IO.Directory]::CreateDirectory($destination)
+        foreach ($file in $files) {
+            $path = Join-Path $destination $file
+            if (![IO.File]::Exists($path)) { [IO.File]::Move((Join-Path $stage $file),$path) }
+        }
+        Write-Host 'ADB extracted. Scanning for your phone...' -ForegroundColor Green
+    } finally { Remove-Item -LiteralPath $stage -Recurse -Force }
 }
 function Adb([string]$arguments) {
     $process = New-Object Diagnostics.Process
@@ -71,6 +102,7 @@ function Property($name) {
 }
 function Connect {
     $script:adbPath = Find-Adb
+    if (!$adbPath) { throw 'ADB is required to connect to your phone.' }
     $script:serial = Device
     $script:properties = Phone 'getprop'
     $script:model = Property 'ro.product.model'
@@ -512,10 +544,32 @@ while ($true) {
     Screen 'Xiaomi Notification Manager'
     try { Connect } catch {
         Write-Host $_.Exception.Message -ForegroundColor Yellow
+        if (!$adbPath) {
+            $name = 'platform-tools-latest-windows.zip'
+            if (Test-Path -LiteralPath (Join-Path $root $name)) {
+                Write-Host ('[1] Extract ' + $name + ' and scan')
+            } else {
+                Write-Host '[1] Download Android Platform Tools from Google, extract ADB and scan'
+                Write-Host ('For offline setup, place ' + $name + ' beside this EXE.')
+            }
+            Write-Host '[2] Rescan (Enter)'
+            Write-Host '[0] Exit'
+            $action = Read-Host 'Select'
+            if ($action -in @('0','q')) { break }
+            if ($action -eq '1') {
+                try { Setup-Adb } catch {
+                    Write-Host $_.Exception.Message -ForegroundColor Red
+                    [void](Read-Host 'Press Enter to try again')
+                }
+            }
+            continue
+        }
         Write-Host '1. Settings > About phone > Tap OS version repeatedly.'
         Write-Host '2. Additional settings > Developer options > Enable USB debugging.'
         Write-Host '3. Connect USB, unlock your phone and tap Allow.'
-        if ((Read-Host 'Press Enter to rescan or type q to exit') -eq 'q') { break }
+        Write-Host '[1] Rescan (Enter)'
+        Write-Host '[0] Exit'
+        if ((Read-Host 'Select') -in @('0','q')) { break }
         continue
     }
     $region = switch -Regex ($build) { 'CNXM$' {'China'} 'MIXM$' {'Global'} 'EUXM$' {'EEA'} default {'Unknown'} }

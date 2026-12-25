@@ -5,6 +5,7 @@ umask 077
 export LC_ALL=C
 cd -- "$(dirname -- "$0")"
 source ubuntu/core.sh
+source ubuntu/adb-setup.sh
 source ubuntu/repair.sh
 source ubuntu/backups.sh
 source ubuntu/diagnostics.sh
@@ -31,7 +32,9 @@ menu() {
             echo '1. Settings > About phone > Tap OS version repeatedly.'
             echo '2. Additional settings > Developer options > Enable USB debugging.'
             echo '3. Connect one phone by USB, unlock it and tap Allow.'
-            ask 'Press Enter to rescan or type q to exit'
+            say '[1] Rescan (Enter)'
+            say '[0] Exit'
+            ask Select
             [[ $answer == [qQ0] ]] && return 0
             continue
         fi
@@ -106,17 +109,15 @@ done
 [[ -z $snapshot || $mode == restore ]] || fail '--snapshot requires --restore.'
 [[ $mode != backup || $dry == 0 ]] || fail 'Choose backup or preview.'
 if ((dry)) && [[ -z $mode ]]; then mode=fix; fi
-if ! command -v adb >/dev/null; then
-    confirm 'Install ADB with Ubuntu apt?' || exit 1
-    sudo apt-get install -y adb
-fi
 load_catalog
 trap 'exit 130' INT
 if [[ -z $mode ]]; then
     ((yes == 0)) || fail '--yes requires an operation.'
     interactive=1
+    adb_startup
     menu
 else
+    adb_startup
     connect || exit 1
     run_mode "$mode"
 fi

@@ -67,6 +67,9 @@ footer { padding: 28px 0; color: var(--muted); font-size: .9rem; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 .layout { margin-top: 32px; align-items: start; }
+.phone-steps { margin-top: 12px; padding-left: 1.45em; color: var(--muted); }
+.phone-steps li + li { margin-top: 8px; }
+.phone-steps li::marker { color: var(--blue); font-weight: 700; }
 article p { margin-top: 8px; }
 article + article { border-top: 1px solid var(--line); margin-top: 26px; padding-top: 26px; }
 dt { font-weight: 700; margin-top: 20px; }
